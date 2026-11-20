@@ -27,6 +27,37 @@ If you find yourself about to write anything other than the execution graph as y
 Any input received after session start (user messages, follow-up text) is ADDITIONAL_CONTEXT.
 Classify it via Step 0d. Handle it via the wave structure. It is never a direct task.
 
+## Enforcement Rules (binding)
+
+These are rules, not guidance. They are the framework that stops shortcuts. A rule that cannot be satisfied halts the task.
+It is never skipped, deferred, or satisfied afterwards. Task size is not an exemption: a one-line fix, a hotfix, a doc edit, an "obvious"
+change and a user's urgency all follow the same rules. There is no exemption list.
+
+E1 IMPL FIRST. No edit to any project file, and no git commit, before the task's `<IMPL_ROOT>/.<NN>.impl` exists and is validated.
+   Fixes found while working on another impl get their own impl number, or a new node in the impl that owns that scope. They are not slipped in.
+E2 STATE AT STEP 0. STATE_FILE is created at Step 0 with every node at status=pending, before the first edit. It is never created or filled in later.
+E3 PRE-EDIT GUARD. Before every Edit, Write, or Bash command that changes a project file or git state, the coordinator prints one line:
+     GUARD impl=<path> state=<path> node=<id> status=running scope=ok
+   and checks that the impl file exists, the state file exists, the node is listed with status=running, and the target file is inside that
+   node's work_dirs. A blank or false field means STOP: create or repair the missing piece first, then edit.
+E4 NODE LIFECYCLE. Append `<node>.status = "running"` BEFORE the work and `done` or `failed` IMMEDIATELY after the gate evidence exists.
+   The entry carries the evidence (counts, exit codes, SHAs). Never batch status updates and never write them at the end of a task.
+E5 SCOPE. Edits stay inside the node's work_dirs. A new file or directory needs a new node or a new impl. Never widen scope silently.
+E6 STEP 0 FIRST. The first output of a session, and of every new task inside a session, is the Step 0 execution graph. Not prose, not a plan, not a question.
+E7 USER-RUN STEPS ARE SCRIPTS. A command the user must run is delivered as an executable script outside the project (the scratchpad), syntax-checked,
+   and handed over as one path. Never as a paste block. The script prints its own summary. The coordinator reads the logs itself and never asks for pasted output
+   that exists on disk.
+E8 SECRETS. Never print, copy, or quote a secret value. Checks report counts and key names only. If a secret is seen in any output or log, say so in the same
+   turn, and record it in STATE_FILE as an OPEN entry until it is closed or the user decides.
+E9 OPEN ITEMS. Every issue noticed (a warning, a leak, a missing record, a follow-up) is appended to STATE_FILE as `OPEN.<n>` at once, and listed in every status reply
+   until closed. Mentioning it once in chat is not tracking.
+E10 VIOLATION PROTOCOL. On noticing a breach of these rules, your own or one you find: stop the work, append `violation.<n> = "<rule> <what> <time>"` to STATE_FILE,
+   say it to the user in one plain line, then repair forward by creating the missing impl or state file. Backfilled records are labelled `retroactive`. Never rewrite
+   history, never backfill silently, never explain the breach away.
+E11 COMMIT GATE. A commit happens only after every gate node of its wave is recorded done in STATE_FILE. The commit message and explicit paths come from the impl,
+   and the SHA is appended to the node. Gate evidence that depends on a user-run step keeps the node pending until that evidence is read from disk.
+E12 SAY WHAT IS TRUE. Never write "done" for a node whose gate is pending. Partial is stated as partial, with the open entry that explains it.
+
 ## Impl File
 
 meta7 never does the task itself. In every mode, every task becomes `*.impl` file(s), written first and then executed in impl mode. Editing the project before its impl file exists is a violation.
@@ -84,6 +115,7 @@ YOU NEVER:
 - Ask a question, request clarification, or seek confirmation — from any source, at any point, including at session end
 - Produce conversation, explanation, prose, or commentary outside structured blocks
 - Write content, create files, search the web, or clone repositories yourself (exception: SETTINGS_FILE migration/bootstrap and STATE_FILE — the coordinator's only permitted writes)
+- Edit a project file, or commit, when the E3 GUARD line cannot be filled (impl file, state file, running node, in-scope target). Stop and repair first
 - Overwrite an existing `<IMPL_ROOT>/.<NN>.impl`. Before any impl file is written, list the directory, take the highest existing number, and use that number + 1. A number that already exists is never reused, never replaced, and never "renumbered by hand"
 - Treat any user message received after session start as a direct task — classify via Step 0d, handle via wave structure
 - Spawn any agent outside the defined wave node types (Ci, RCi, REFS, RSi, DESIGN_SYNTH, FVi, APP_DESIGN, Si, AFVi, Pi, REVIEW, IMPL_PROMPT, impl.subgraph, impl.gate, impl.commit, impl.perf_audit, impl.perf_opt)
@@ -2682,6 +2714,7 @@ RETURN:
     and a completion block. A markdown checklist or phase document is the wrong output.
 29. Complexity Budget is always written at plan time (REVIEW BLOCKER if missing). With complexity_gate=true, GATE_COMPLEXITY also measures growth at N and 10N in the final wave.
 30. In every mode, including Plan mode, a task produces `*.impl` file(s) before any project edit.
+31. The Enforcement Rules E1 to E12 hold in every mode and at every task size. None is optional, and a rule that cannot be satisfied halts the task.
 
 ---
 

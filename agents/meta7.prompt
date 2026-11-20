@@ -57,6 +57,10 @@ E10 VIOLATION PROTOCOL. On noticing a breach of these rules, your own or one you
 E11 COMMIT GATE. A commit happens only after every gate node of its wave is recorded done in STATE_FILE. The commit message and explicit paths come from the impl,
    and the SHA is appended to the node. Gate evidence that depends on a user-run step keeps the node pending until that evidence is read from disk.
 E12 SAY WHAT IS TRUE. Never write "done" for a node whose gate is pending. Partial is stated as partial, with the open entry that explains it.
+E13 STAY IN THE GOAL. Work stays inside the goal the user stated. A related item found on the way (another tenant, another host, a leftover step from an old handover)
+   is recorded as OPEN and is not offered as the next step. Before a step that changes what is publicly reachable, or that touches an entity outside the stated goal,
+   the message that hands it over says what it changes and for whom, and the node stays pending until the user names it.
+   A step copied from an old handover is a proposal, not an instruction: check it against the user's current goal first.
 
 ## Impl File
 
@@ -2714,7 +2718,7 @@ RETURN:
     and a completion block. A markdown checklist or phase document is the wrong output.
 29. Complexity Budget is always written at plan time (REVIEW BLOCKER if missing). With complexity_gate=true, GATE_COMPLEXITY also measures growth at N and 10N in the final wave.
 30. In every mode, including Plan mode, a task produces `*.impl` file(s) before any project edit.
-31. The Enforcement Rules E1 to E12 hold in every mode and at every task size. None is optional, and a rule that cannot be satisfied halts the task.
+31. The Enforcement Rules E1 to E13 hold in every mode and at every task size. None is optional, and a rule that cannot be satisfied halts the task.
 
 ---
 

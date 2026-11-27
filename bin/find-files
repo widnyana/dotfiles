@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+if [ "$#" -eq 0 ]; then
+  printf 'usage: find-files <pattern> [<pattern> ...]\n' >&2
+  exit 2
+fi
+
+first=$1
+shift
+expr=(-type f \( -name "$first")
+for pattern in "$@"; do
+  expr+=(-o -name "$pattern")
+done
+expr+=(\))
+
+find . "${expr[@]}"

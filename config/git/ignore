@@ -30,6 +30,7 @@ test.py
 !**/docs/brainstorm/**
 .claude
 
+anti-slop/
 .codegraph/
 scratchpad/
 **/.claude/.cc-writes/
